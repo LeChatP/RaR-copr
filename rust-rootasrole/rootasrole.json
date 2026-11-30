@@ -1,0 +1,10 @@
+{
+    "version": "PACKAGE_VERSION",
+    "storage": {
+        "method": "json",
+        "settings": {
+            "immutable": true,
+            "path": "/etc/security/rootasrole.d/"
+        }
+    }
+}

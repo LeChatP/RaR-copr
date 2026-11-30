@@ -1,0 +1,40 @@
+# Checks the built packages in a throwaway Fedora virtual machine, with the libvirt provider:
+# the RPMs that tools/build.sh left in out/MOCK_CONFIG/ are installed with dnf, the scriptlets are
+# checked (check-package.sh), then the end-to-end checks of RootAsRole run (tests/vagrant/e2e.sh
+# of the crate, taken from the source RPM of rust-rootasrole).
+#
+#   tools/build.sh                                  # the RPMs, in out/fedora-45-x86_64/
+#   cd tests && vagrant up fedora                   # install, check-package.sh, e2e.sh
+#   vagrant rsync fedora && vagrant provision fedora   # again, after a new build
+#   vagrant provision fedora --provision-with e2e   # only e2e.sh
+#   vagrant destroy -f
+#
+# RAR_MOCK_CONFIG: the mock configuration of the RPMs, fedora-45-x86_64 by default.
+# RAR_BOX_FEDORA: the box, Fedora Cloud Base 45 for libvirt by default.
+
+MOCK_CONFIG = ENV.fetch("RAR_MOCK_CONFIG", "fedora-45-x86_64")
+BOX_URL = "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/" \
+  "images/Fedora-Cloud-Base-Vagrant-libvirt-45-1.4.x86_64.vagrant.libvirt.box"
+
+Vagrant.configure("2") do |config|
+  config.vm.provider "libvirt" do |libvirt|
+    libvirt.memory = 4096
+    libvirt.cpus = 4
+  end
+
+  config.vm.define "fedora" do |machine|
+    if ENV["RAR_BOX_FEDORA"]
+      machine.vm.box = ENV["RAR_BOX_FEDORA"]
+    else
+      machine.vm.box = "fedora-45-cloud-base"
+      machine.vm.box_url = BOX_URL
+    end
+    machine.vm.hostname = "rar-fedora"
+    machine.vm.synced_folder ".", "/vagrant", disabled: true
+    machine.vm.synced_folder "../out/#{MOCK_CONFIG}", "/home/vagrant/rpms", type: "rsync"
+    machine.vm.synced_folder ".", "/home/vagrant/tests", type: "rsync"
+    machine.vm.provision "install", type: "shell", path: "provision.sh"
+    machine.vm.provision "package", type: "shell", path: "check-package.sh"
+    machine.vm.provision "e2e", type: "shell", inline: "bash /root/e2e.sh"
+  end
+end

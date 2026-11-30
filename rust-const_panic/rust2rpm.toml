@@ -1,0 +1,7 @@
+[features]
+# the tests of the crate do not compile without it (compile_error!)
+enable = ["test"]
+hide = [
+    # "private" feature, for upstream tests only
+    "__ui_tests",
+]

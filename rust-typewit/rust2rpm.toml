@@ -1,0 +1,7 @@
+[features]
+hide = [
+    # "private" features, for upstream tests only
+    "__test_doc_lints",
+    "__test_serde",
+    "__ui_tests",
+]

@@ -1,0 +1,10 @@
+[package]
+extra-sources = [
+    { number = 2, file = "https://code.pfish.zone/crates/nonstick/raw-file/568faf823f34e059d912b03140d67eaf15358cc3/libpam-sys/LICENSE#/libpam-sys-%{version}-LICENSE", comments = [
+        "The crate does not ship the text of its MIT license: this is the LICENSE of the libpam-sys directory upstream, at the libpam-sys/v0.2.0 tag, which covers libpam-sys-impls.",
+    ] },
+]
+license-files = ["LICENSE"]
+
+[scripts.prep]
+post = ["cp -p %{SOURCE2} LICENSE"]

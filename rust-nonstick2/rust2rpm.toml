@@ -1,0 +1,20 @@
+[package]
+exclude-crate-files = [
+    ".gitignore",
+    ".gitlab-ci.yml",
+    ".vscode",
+    "ci",
+    "rust-toolchain.toml",
+]
+# ci/LICENSE covers the CI files, which the package leaves out
+license-files = ["LICENSE"]
+
+[scripts.prep]
+post = ["chmod -x src/lib.rs src/module.rs"]
+
+[requires]
+build = ["pam-devel"]
+lib = ["pam-devel"]
+# pam_start falls back to /etc/pam.d/other, from the pam package, for the
+# service of the tests
+test = ["pam"]

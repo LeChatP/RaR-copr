@@ -1,0 +1,10 @@
+--- rootasrole-core-4.3.1/Cargo.toml	2006-07-24T01:21:28+00:00
++++ rootasrole-core-4.3.1/Cargo.toml	2026-11-30T10:49:59.665054+00:00
+@@ -70,7 +70,6 @@
+ [dependencies.cbor4ii]
+ version = "1.2"
+ features = [
+-    "serde",
+     "serde1",
+     "use_std",
+ ]

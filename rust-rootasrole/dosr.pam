@@ -1,0 +1,10 @@
+#%PAM-1.0
+# dosr runs a command and opens no login session. The session stack is the one
+# of runuser: the one of system-auth has pam_systemd, which asks logind for a
+# session for each command, and is refused.
+auth       include      system-auth
+account    include      system-auth
+password   include      system-auth
+session    optional     pam_keyinit.so revoke
+session    required     pam_limits.so
+session    required     pam_unix.so

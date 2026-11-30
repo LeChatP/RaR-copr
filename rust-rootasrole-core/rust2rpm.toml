@@ -1,0 +1,22 @@
+[package]
+summary = "Core library of RootAsRole: policy model, configuration and migrations"
+extra-sources = [
+    { number = 2, file = "https://raw.githubusercontent.com/LeChatP/RootAsRole/v%{version}/LICENSE#/rootasrole-%{version}-LICENSE", comments = [
+        "The crate does not ship the text of its license: this is the LICENSE of the RootAsRole workspace, at the tag of this version.",
+    ] },
+    { number = 3, file = "https://raw.githubusercontent.com/LeChatP/RootAsRole/v%{version}/.cargo/config.toml#/rootasrole-%{version}-cargo-config.toml", comments = [
+        "The crate reads its build settings, the RAR_* variables, with env!(): upstream keeps them in the .cargo/config.toml of the workspace, which the crate does not ship. Only the tests of this package use them: dosr builds this crate with the settings of the rootasrole crate.",
+    ] },
+]
+license-files = ["LICENSE"]
+cargo-toml-patch-comments = [
+    "do not ask cbor4ii for its serde feature, which 1.2.5 removed: serde1 enables serde in 1.2.4 and 1.2.5",
+]
+
+[scripts.prep]
+post = [
+    "cp -p %{SOURCE2} LICENSE",
+    "grep '^RAR_' %{SOURCE3} > %{_builddir}/rootasrole-env.toml",
+    "test -s %{_builddir}/rootasrole-env.toml",
+    "sed -i '/^\\[env\\]$/r %{_builddir}/rootasrole-env.toml' .cargo/config.toml",
+]

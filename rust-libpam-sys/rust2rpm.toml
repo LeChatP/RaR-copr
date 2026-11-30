@@ -1,0 +1,3 @@
+[requires]
+build = ["pam-devel"]
+lib = ["pam-devel"]

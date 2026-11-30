@@ -1,0 +1,7 @@
+# The image in which tools/build.sh runs mock, tools/copr-build.sh runs
+# copr-cli and tools/regen.sh runs rust2rpm
+ARG FEDORA=45
+FROM registry.fedoraproject.org/fedora:${FEDORA}
+RUN dnf -y install mock rpmdevtools createrepo_c rust2rpm rpmlint git-core copr-cli \
+    && dnf clean all \
+    && useradd -m -G mock builder

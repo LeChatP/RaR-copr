@@ -1,0 +1,8 @@
+[package]
+exclude-crate-files = ["codecov.yml", "tarpaulin.toml"]
+
+[features]
+hide = [
+    # the sc crate (raw system calls) is not packaged for Fedora
+    "sc",
+]

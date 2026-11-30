@@ -1,0 +1,14 @@
+[package]
+summary = "Execution primitives for RootAsRole"
+extra-sources = [
+    { number = 2, file = "https://raw.githubusercontent.com/LeChatP/RootAsRole/v%{version}/LICENSE#/rootasrole-%{version}-LICENSE", comments = [
+        "The crate does not ship the text of its license: this is the LICENSE of the RootAsRole workspace, at the tag of this version.",
+    ] },
+]
+license-files = ["LICENSE"]
+cargo-toml-patch-comments = [
+    "allow ringbuf 0.6, the version that Fedora ships",
+]
+
+[scripts.prep]
+post = ["cp -p %{SOURCE2} LICENSE"]

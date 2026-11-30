@@ -1,0 +1,30 @@
+# The packages of this repository, in build order: each one is built against
+# the packages above it. tools/build.sh and tools/copr-build.sh read this file.
+
+# PAM bindings (nonstick2 and the libpam-sys crates it uses)
+rust-libpam-sys-impls
+rust-libpam-sys-helpers
+rust-libpam-sys
+rust-nonstick2
+
+# other crates that Fedora does not ship
+rust-capctl
+rust-cbor4ii
+rust-landlock
+
+# konst 0.4 and its dependencies: Fedora ships konst 0.2
+rust-typewit_proc_macros
+rust-typewit
+rust-const_panic_proc_macros
+rust-const_panic
+rust-konst_proc_macros
+rust-konst
+
+# RootAsRole: dosr and chsr are in the "dosr" package of rust-rootasrole
+rust-rootasrole-exec
+rust-rootasrole-core
+rust-rootasrole
+
+# konst 0.2, as compat packages: rust-const_format needs it once rust-konst is 0.4
+rust-konst_proc_macros0.2
+rust-konst0.2

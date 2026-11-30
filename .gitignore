@@ -1,0 +1,6 @@
+# built by tools/build.sh
+/out/
+# sources downloaded by spectool or rust2rpm
+*.crate
+# the machine of tests/Vagrantfile
+/tests/.vagrant/

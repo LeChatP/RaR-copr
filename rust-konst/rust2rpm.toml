@@ -1,0 +1,14 @@
+[package]
+summary = "Const equivalents of std functions, compile-time comparison, and parsing"
+
+[features]
+hide = [
+    # "private" feature, for upstream tests only
+    "__ui",
+]
+
+[tests]
+run = ["lib"]
+comments = [
+    "the doctests include ../../README.md, the README of the upstream workspace, which is not in the crate",
+]
