@@ -1,0 +1,30 @@
+chsr: allow /lib64 and /usr/lib64 in the Landlock domains of chsr and of its editor
+
+On Fedora, the ELF interpreter of the editors (/lib64/ld-linux-x86-64.so.2) and
+their libraries are in /usr/lib64, which neither domain allowed: chsr editor
+failed with "Failed to launch editor: Permission denied" for every editor.
+Like /lib and /usr/lib: read and execute for chsr, read for the editor, whose
+own interpreter keeps execute through its own rule.
+
+Upstream: to be replaced by a build setting in 4.3.2.
+
+--- rootasrole-4.3.1/src/chsr/security.rs
++++ rootasrole-4.3.1/src/chsr/security.rs
+@@ -92,6 +92,8 @@
+             (TERMINAL, terminal_access()),
+             ("/lib", read),
+             ("/usr/lib", read),
++            ("/lib64", read),
++            ("/usr/lib64", read),
+         ]);
+     for (path, access) in optional {
+         if let Some(rule) = optional_rule(path, access) {
+@@ -136,6 +138,8 @@
+         (TERMINAL, terminal_access()),
+         ("/lib", data),
+         ("/usr/lib", data),
++        ("/lib64", data),
++        ("/usr/lib64", data),
+     ]);
+     for (path, access) in optional {
+         if let Some(rule) = optional_rule(path, access) {

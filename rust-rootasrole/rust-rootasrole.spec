@@ -25,6 +25,10 @@ Source2:        dosr.pam
 # * do not ask cbor4ii for its serde feature, which 1.2.5 removed: serde1
 #   enables serde in 1.2.4 and 1.2.5
 Patch:          rootasrole-fix-metadata.diff
+# The Landlock domains of chsr and of its editor allow /lib and /usr/lib only:
+# on Fedora, the ELF interpreter and the libraries are in /usr/lib64, so chsr
+# editor could run no editor
+Patch:          chsr-landlock-lib64.diff
 
 BuildRequires:  cargo-rpm-macros >= 26
 BuildRequires:  /usr/bin/pandoc
@@ -338,5 +342,9 @@ export RAR_AUTHENTICATION=skip RAR_CFG_PATH=target/rootasrole.json SKIP_BUILD=tr
 %endif
 
 %changelog
+* Mon Nov 30 2026 Eddie Billoir <lechatp@outlook.fr> - 4.3.1-2
+- chsr editor: allow /lib64 and /usr/lib64 in its Landlock domains, where
+  Fedora has the ELF interpreter and the libraries of the editors
+
 * Mon Nov 30 2026 Eddie Billoir <lechatp@outlook.fr> - 4.3.1-1
 - Initial package
