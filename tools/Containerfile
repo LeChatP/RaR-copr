@@ -1,7 +1,9 @@
 # The image in which tools/build.sh runs mock, tools/copr-build.sh runs
-# copr-cli and tools/regen.sh runs rust2rpm
+# copr-cli, tools/regen.sh runs rust2rpm and tools/vendor.sh runs cargo vendor
+# and pandoc
 ARG FEDORA=45
 FROM registry.fedoraproject.org/fedora:${FEDORA}
 RUN dnf -y install mock rpmdevtools createrepo_c rust2rpm rpmlint git-core copr-cli \
+        cargo pandoc \
     && dnf clean all \
     && useradd -m -G mock builder

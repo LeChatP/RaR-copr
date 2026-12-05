@@ -13,6 +13,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/tools/common.sh"
 [ $# -ge 1 ] || { sed -n '2,/^set -e/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2; exit 2; }
 PACKAGE=${1%/}
 VERSION=${2:-}
@@ -37,9 +38,6 @@ if grep -q '^license-files' "$ROOT/$PACKAGE/rust2rpm.toml" 2>/dev/null; then
     args+=(-I)
 fi
 
-IMAGE=localhost/rootasrole-fedora-build
-if ! podman image exists "$IMAGE"; then
-    podman build -t "$IMAGE" -f "$ROOT/tools/Containerfile" "$ROOT/tools"
-fi
+ensure_image
 podman run --rm -v "$ROOT/$PACKAGE:/package" -w /package -e RPM_PACKAGER \
     "$IMAGE" rust2rpm "${args[@]}" "$crate${VERSION:+@$VERSION}"

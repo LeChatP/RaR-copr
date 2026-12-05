@@ -1,0 +1,11 @@
+#%PAM-1.0
+# dosr runs a command and opens no login session. The session stack is the one
+# of runuser: the one of system-session has pam_systemd, which asks logind for
+# a session for each command, and is refused. On Azure Linux, system-auth has
+# the auth stack only.
+auth       include      system-auth
+account    include      system-account
+password   include      system-password
+session    optional     pam_keyinit.so revoke
+session    required     pam_limits.so
+session    required     pam_unix.so

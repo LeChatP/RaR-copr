@@ -1,0 +1,65 @@
+chsr: let the editor read the dump file of emacs next to its binary, and whether
+the kernel is in FIPS mode
+
+On RHEL 9, emacs has its dump file next to its binary
+(/usr/bin/emacs-27.2-nox.pdmp), which neither Landlock domain allowed: emacs
+stopped with "could not load dump file ... Permission denied". On RHEL 9 and 10,
+the Go runtime reads /proc/sys/crypto/fips_enabled at start, and micro stopped
+with "error reading /proc/sys/crypto/fips_enabled ... permission denied". Both
+are read only, like the other data of the editors, and left out where they are
+missing.
+
+Found by tests/vagrant/e2e.sh on AlmaLinux 9 and 10.
+
+--- rootasrole-4.3.1/src/chsr/security.rs
++++ rootasrole-4.3.1/src/chsr/security.rs
+@@ -38,8 +38,20 @@
+     // the locale aliases of X11, which emacs reads at start where they are installed: refused,
+     // emacs stopped there and never opened the file
+     "/usr/share/X11/locale",
++    // whether the kernel is in FIPS mode, which the Go runtime of RHEL reads at start: refused,
++    // micro stopped there
++    "/proc/sys/crypto/fips_enabled",
+ ];
+ 
++/// The dump file of emacs next to its binary, where RHEL 9 installs it
++/// (/usr/bin/emacs-27.2-nox.pdmp): emacs looks for it by the name of the binary that runs, the
++/// one that the editor's link points to.
++fn editor_dump(editor: &str) -> Option<String> {
++    let mut dump = fs::canonicalize(editor).ok()?.into_os_string().into_string().ok()?;
++    dump.push_str(".pdmp");
++    Some(dump)
++}
++
+ /// The controlling terminal, which emacs opens again instead of the one it inherits: the editor
+ /// already holds that terminal as its standard input and output, so this gives it nothing more.
+ const TERMINAL: &str = "/dev/tty";
+@@ -83,11 +95,17 @@
+             PathFd::new(CHSR_RUN_DIR)?,
+             AccessFs::RemoveDir,
+         ))?;
++    let dumps: Vec<String> = SYSTEM_EDITOR_LIST
++        .iter()
++        .filter(|editor| !editor.is_empty())
++        .filter_map(|editor| editor_dump(editor))
++        .collect();
+     let optional = SYSTEM_EDITOR_LIST
+         .iter()
+         .filter(|editor| !editor.is_empty())
+         .map(|&editor| (editor, read))
+         .chain(EDITOR_DATA.iter().map(|&path| (path, data)))
++        .chain(dumps.iter().map(|path| (path.as_str(), data)))
+         .chain([
+             (TERMINAL, terminal_access()),
+             ("/lib", read),
+@@ -134,6 +152,10 @@
+         optional.push((interpreter, read));
+     }
+     optional.extend(EDITOR_DATA.iter().map(|&path| (path, data)));
++    let dump = editor_dump(editor);
++    if let Some(dump) = dump.as_deref() {
++        optional.push((dump, data));
++    }
+     optional.extend([
+         (TERMINAL, terminal_access()),
+         ("/lib", data),

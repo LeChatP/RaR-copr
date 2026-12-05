@@ -18,7 +18,11 @@ for package in "$@"; do
     cp -a "/repo/$package" "$WORK/"
     chown -R builder:builder "$WORK/$package"
     runuser -u builder -- spectool -g -C "$WORK/$package" "$WORK/$package/$package.spec" >/dev/null
-    srpm=$(runuser -u builder -- rpmbuild -bs \
+    /repo/tools/vendor.sh "$WORK/$package/$package.spec" "$WORK/$package" /sources
+    chown -R builder:builder "$WORK/$package"
+    # --with vendor: the source RPM has the sources of the vendored build too,
+    # which the configuration that builds it may use (see tools/common.sh)
+    srpm=$(runuser -u builder -- rpmbuild -bs --with vendor \
         --define "_sourcedir $WORK/$package" \
         --define "_srcrpmdir $WORK/srpms" \
         "$WORK/$package/$package.spec" | sed -n 's/^Wrote: //p')
@@ -37,5 +41,5 @@ mkdir -p /out/srpms /out/repo
 cp -a "$WORK/srpms/." /out/srpms/
 cp -a "$WORK/repo/." /out/repo/
 # root of the container is the user who runs podman: builder is not
-chown -R root:root /out
+chown -R root:root /out /sources
 exit $status

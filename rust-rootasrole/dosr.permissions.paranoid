@@ -1,0 +1,4 @@
+# The permissions of dosr on openSUSE in the paranoid profile, which disables
+# most capabilities: none, so dosr can grant none (an entry of
+# /etc/permissions.local can give them back).
+/usr/bin/dosr                                           root:root         0755

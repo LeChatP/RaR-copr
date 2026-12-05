@@ -1,20 +1,57 @@
-# Checks the built packages in a throwaway Fedora virtual machine, with the libvirt provider:
-# the RPMs that tools/build.sh left in out/MOCK_CONFIG/ are installed with dnf, the scriptlets are
-# checked (check-package.sh), then the end-to-end checks of RootAsRole run (tests/vagrant/e2e.sh
-# of the crate, taken from the source RPM of rust-rootasrole).
+# Checks the built packages in throwaway virtual machines, with the libvirt provider: the RPMs
+# that tools/build.sh left in out/MOCK_CONFIG/ are installed, the scriptlets are checked
+# (check-package.sh), then the end-to-end checks of RootAsRole run (tests/vagrant/e2e.sh of the
+# crate, taken from the source RPM of rust-rootasrole). One machine for each kind of build:
 #
-#   tools/build.sh                                  # the RPMs, in out/fedora-45-x86_64/
-#   cd tests && vagrant up fedora                   # install, check-package.sh, e2e.sh
-#   vagrant rsync fedora && vagrant provision fedora   # again, after a new build
-#   vagrant provision fedora --provision-with e2e   # only e2e.sh
-#   vagrant destroy -f
+#   machine   box                          RPMs of tools/build.sh -r       build
+#   fedora    Fedora Cloud Base 45         fedora-45-x86_64                the crates of Fedora
+#   opensuse  openSUSE Tumbleweed          opensuse-tumbleweed-x86_64      vendored
+#   el8       AlmaLinux 8                  alma+epel-8-x86_64              vendored, rpm 4.14
+#   el9       AlmaLinux 9                  alma+epel-9-x86_64              vendored
+#   el10      AlmaLinux 10                 alma+epel-10-x86_64             vendored
+#   rocky8    Rocky Linux 8                alma+epel-8-x86_64              the RPMs of EL 8
+#   rocky9    Rocky Linux 9                alma+epel-9-x86_64              the RPMs of EL 9
+#   rocky10   Rocky Linux 10               alma+epel-10-x86_64             the RPMs of EL 10
 #
-# RAR_MOCK_CONFIG: the mock configuration of the RPMs, fedora-45-x86_64 by default.
-# RAR_BOX_FEDORA: the box, Fedora Cloud Base 45 for libvirt by default.
+# COPR has no chroot of Rocky Linux: dnf copr enable takes the epel-N chroot there, as on
+# AlmaLinux and RHEL, so the rocky machines install the RPMs built for EL.
+#
+#   tools/build.sh -r opensuse-tumbleweed-x86_64      # the RPMs, in out/opensuse-tumbleweed-x86_64/
+#   cd tests && vagrant up opensuse                   # install, check-package.sh, e2e.sh
+#   vagrant rsync opensuse && vagrant provision opensuse   # again, after a new build
+#   vagrant provision opensuse --provision-with e2e   # only e2e.sh
+#   vagrant destroy -f opensuse
+#
+# "vagrant up" alone starts fedora only. The kernel of EL 8 (el8, rocky8) has no Landlock: there,
+# chsr runs without its sandbox and chsr editor refuses to start, so the 7 checks of e2e.sh about
+# them fail (chsr is confined, chsr editor with each editor, its temporary folder), and only these.
+# provision.sh makes the journal persistent where it is not (EL): dosr sends the user to it.
+#
+# RAR_MOCK_CONFIG_<MACHINE>: the mock configuration of the RPMs (RAR_MOCK_CONFIG_EL9=...).
+# RAR_BOX_<MACHINE>: the box of a machine (RAR_BOX_FEDORA=...).
 
-MOCK_CONFIG = ENV.fetch("RAR_MOCK_CONFIG", "fedora-45-x86_64")
-BOX_URL = "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/" \
+FEDORA_BOX_URL = "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/" \
   "images/Fedora-Cloud-Base-Vagrant-libvirt-45-1.4.x86_64.vagrant.libvirt.box"
+TUMBLEWEED_BOX_URL = "https://download.opensuse.org/tumbleweed/appliances/boxes/Tumbleweed.x86_64.json"
+# The rockylinux/9 and rockylinux/10 boxes of Vagrant Cloud point to images that the mirror of Rocky
+# Linux no longer has: the latest ones, from the mirror
+ROCKY_BOX_URL = "https://dl.rockylinux.org/pub/rocky/%d/images/x86_64/" \
+  "Rocky-%d-Vagrant-Libvirt.latest.x86_64.vagrant.libvirt.box"
+
+MACHINES = {
+  "fedora" => { box: "fedora-45-cloud-base", box_url: FEDORA_BOX_URL, mock: "fedora-45-x86_64" },
+  "opensuse" => { box: "Tumbleweed.x86_64", box_url: TUMBLEWEED_BOX_URL,
+                  mock: "opensuse-tumbleweed-x86_64" },
+  "el8" => { box: "almalinux/8", mock: "alma+epel-8-x86_64" },
+  "el9" => { box: "almalinux/9", mock: "alma+epel-9-x86_64" },
+  "el10" => { box: "almalinux/10", mock: "alma+epel-10-x86_64" },
+  # rockylinux/8 stops at the prompt of GRUB, with BIOS and UEFI alike: the box of Roboxes (8.9)
+  "rocky8" => { box: "generic/rocky8", mock: "alma+epel-8-x86_64" },
+  "rocky9" => { box: "Rocky-9-Vagrant-Libvirt", box_url: format(ROCKY_BOX_URL, 9, 9),
+                mock: "alma+epel-9-x86_64" },
+  "rocky10" => { box: "Rocky-10-Vagrant-Libvirt", box_url: format(ROCKY_BOX_URL, 10, 10),
+                 mock: "alma+epel-10-x86_64" },
+}
 
 Vagrant.configure("2") do |config|
   config.vm.provider "libvirt" do |libvirt|
@@ -22,19 +59,24 @@ Vagrant.configure("2") do |config|
     libvirt.cpus = 4
   end
 
-  config.vm.define "fedora" do |machine|
-    if ENV["RAR_BOX_FEDORA"]
-      machine.vm.box = ENV["RAR_BOX_FEDORA"]
-    else
-      machine.vm.box = "fedora-45-cloud-base"
-      machine.vm.box_url = BOX_URL
+  MACHINES.each do |name, machine_config|
+    env = name.upcase
+    mock_config = ENV.fetch("RAR_MOCK_CONFIG_#{env}", machine_config[:mock])
+    config.vm.define name, autostart: name == "fedora" do |machine|
+      if ENV["RAR_BOX_#{env}"]
+        machine.vm.box = ENV["RAR_BOX_#{env}"]
+      else
+        machine.vm.box = machine_config[:box]
+        machine.vm.box_url = machine_config[:box_url] if machine_config[:box_url]
+      end
+      machine.vm.hostname = "rar-#{name}"
+      machine.vm.synced_folder ".", "/vagrant", disabled: true
+      machine.vm.synced_folder "../out/#{mock_config}", "/home/vagrant/rpms", type: "rsync",
+        create: true
+      machine.vm.synced_folder ".", "/home/vagrant/tests", type: "rsync"
+      machine.vm.provision "install", type: "shell", path: "provision.sh"
+      machine.vm.provision "package", type: "shell", path: "check-package.sh"
+      machine.vm.provision "e2e", type: "shell", inline: "bash /root/e2e.sh"
     end
-    machine.vm.hostname = "rar-fedora"
-    machine.vm.synced_folder ".", "/vagrant", disabled: true
-    machine.vm.synced_folder "../out/#{MOCK_CONFIG}", "/home/vagrant/rpms", type: "rsync"
-    machine.vm.synced_folder ".", "/home/vagrant/tests", type: "rsync"
-    machine.vm.provision "install", type: "shell", path: "provision.sh"
-    machine.vm.provision "package", type: "shell", path: "check-package.sh"
-    machine.vm.provision "e2e", type: "shell", inline: "bash /root/e2e.sh"
   end
 end

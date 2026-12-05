@@ -1,0 +1,7 @@
+# The permissions of dosr on openSUSE, for permctl (permissions(5)), in
+# /usr/share/permissions/packages.d/: every capability in the permitted set,
+# as the %caps(=p) of the other distributions. dosr raises the ones that the
+# policy grants to the task, and drops the others before it executes the
+# command.
+/usr/bin/dosr                                           root:root         0755
+ +capabilities =p

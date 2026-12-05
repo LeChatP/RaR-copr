@@ -1,5 +1,7 @@
 # The packages of this repository, in build order: each one is built against
 # the packages above it. tools/build.sh and tools/copr-build.sh read this file.
+# On Fedora 45 and later only: elsewhere, rust-rootasrole is built alone, with
+# vendored crates (see tools/common.sh).
 
 # PAM bindings (nonstick2 and the libpam-sys crates it uses)
 rust-libpam-sys-impls
